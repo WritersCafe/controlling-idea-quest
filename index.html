@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Controlling Idea Quest • Full Module</title>
+
+  <style>
+    :root{
+      /* =========================================================
+         BACKDROP + CLIPBOARD WORKSPACE (tuned for your BIG image)
+         Image file MUST be named exactly: controlling-idea-bg.png
+         ========================================================= */
+      --ws-left: 22.2%;
+      --ws-top: 18.5%;
+      --ws-width: 68.0%;
+      --ws-height: 74.0%;
+
+      --shadow: 0 14px 40px rgba(0,0,0,.28);
+      --paper: rgba(255,255,255,.90);
+      --paper2: rgba(255,255,255,.78);
+
+      --ink: #1f2937;
+      --muted: #6b7280;
+
+      --good: #16a34a;
+      --bad: #dc2626;
+
+      --accent: #8b5e3c;   /* café brown */
+      --accent2:#0ea5a4;   /* teal */
+      --pink:  #db2777;    /* rose */
+
+      --radius: 14px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      background:#0b0f19;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      display:flex;
+      justify-content:center;
+      padding:16px;
+      color:var(--ink);
+    }
+
+    /* Stable stage to prevent overlay drift */
+    .stage{
+      width:min(1400px, 98vw);
+      aspect-ratio: 4 / 3; /* your background is 4:3 */
+      position:relative;
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow: var(--shadow);
+      background:#111827;
+      user-select:none;
+    }
+    .bg{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+
+    /* Clipboard workspace area */
+    .workspace{
+      position:absolute;
+      left: var(--ws-left);
+      top: var(--ws-top);
+      width: var(--ws-width);
+      height: var(--ws-height);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding: 14px;
+    }
+
+    /* Header strip inside clipboard */
+    .hud{
+      background: var(--paper);
+      border:1px solid rgba(0,0,0,.12);
+      border-radius: var(--radius);
+      padding:10px;
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      box-shadow: 0 8px 18px rgba(0,0,0,.10);
+    }
+    .pill{
+      font-weight:900;
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(219,39,119,.10);
+      border:1px solid rgba(219,39,119,.25);
+      color:#9d174d;
+      white-space:nowrap;
+    }
+    .hudRight{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+    .stat{
+      font-weight:900;
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(14,165,164,.10);
+      border:1px solid rgba(14,165,164,.25);
+      color:#0f766e;
+      white-space:nowrap;
+    }
+
+    /* Tabs */
+    .tabs{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .tab{
+      flex:1 1 auto;
+      min-width: 110px;
+      text-align:center;
+      font-weight:950;
+      font-size:12px;
+      padding:9px 10px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.82);
+      border:1px solid rgba(0,0,0,.12);
+      cursor:pointer;
+    }
+    .tab.locked{ opacity:.45; cursor:not-allowed; }
+    .tab.active{ outline: 3px solid rgba(219,39,119,.30); }
+
+    /* Panel content */
+    .panel{
+      flex:1 1 auto;
+      background: var(--paper2);
+      border:1px solid rgba(0,0,0,.12);
+      border-radius: var(--radius);
+      padding:12px;
+      overflow:auto;
+      box-shadow: 0 8px 18px rgba(0,0,0,.10);
+    }
+
+    .h{
+      margin:0 0 6px 0;
+      font-size: 15px;
+      font-weight: 950;
+    }
+    .p{
+      margin:0 0 10px 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .muted{ color: var(--muted); }
+
+    .box{
+      background: rgba(255,255,255,.92);
+      border:1px solid rgba(0,0,0,.12);
+      border-radius: 14px;
+      padding:10px;
+      margin-bottom:10px;
+    }
+
+    .divider{ height:1px; background: rgba(0,0,0,.10); margin:10px 0; }
+
+    /* Buttons */
+    .btn{
+      border:0;
+      border-radius: 12px;
+      padding:10px 12px;
+      font-weight:950;
+      font-size:12px;
+      cursor:pointer;
+      background: var(--accent);
+      color:#fff;
+      white-space:nowrap;
+    }
+    .btn:hover{ filter:brightness(.96); }
+    .btn.secondary{ background: rgba(17,24,39,.92); }
+    .btn.teal{ background: rgba(14,165,164,.95); }
+    .btn.pink{ background: rgba(219,39,119,.92); }
+    .btn.ghost{
+      background: transparent;
+      color: #111827;
+      border: 1px solid rgba(0,0,0,.18);
+    }
+    .btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+    /* Drag chips */
+    .bank{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:6px;
+    }
+    .chip{
+      background:#fff;
+      border:2px solid rgba(0,0,0,.22);
+      border-radius: 999px;
+      padding:10px 12px;
+      font-weight:950;
+      font-size: 13px;
+      cursor: grab;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      max-width: 100%;
+    }
+    .chip:active{ cursor:grabbing; }
+
+    /* Click-to-select evidence chips */
+    .chip.select{
+      cursor:pointer;
+      border-width: 2px;
+    }
+    .chip.selected{
+      outline: 3px solid rgba(14,165,164,.30);
+      transform: translateY(-1px);
+    }
+
+    /* Dropzone */
+    .dropzone{
+      border-radius: 16px;
+      border: 3px dashed rgba(0,0,0,.22);
+      background: rgba(255,255,255,.65);
+      padding: 12px;
+      min-height: 80px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      font-weight:950;
+      color: rgba(0,0,0,.55);
+      gap:8px;
+    }
+    .dropzone.good{
+      border-color: rgba(22,163,74,.55);
+      background: rgba(22,163,74,.10);
+      color: #14532d;
+    }
+    .dropzone.bad{
+      border-color: rgba(220,38,38,.55);
+      background: rgba(220,38,38,.10);
+      color: #7f1d1d;
+    }
+
+    textarea{
+      width:100%;
+      min-height: 62px;
+      resize: vertical;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.18);
+      padding:10px;
+      font-size: 13px;
+      line-height: 1.35;
+      font-family: inherit;
+      background: rgba(255,255,255,.95);
+    }
+
+    .status{
+      border-radius: 14px;
+      padding:10px;
+      font-weight:950;
+      font-size: 12px;
+      border:1px solid rgba(0,0,0,.12);
+      background: rgba(255,255,255,.85);
+    }
+    .status.good{ border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.12); color:#14532d; }
+    .status.bad{ border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.12); color:#7f1d1d; }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .small{
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Modal */
+    .modalWrap{
+      position:absolute;
+      inset:0;
+      background: rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 14px;
+      z-index: 99;
+    }
+    .modal{
+      width: min(560px, 92vw);
+      background: rgba(255,255,255,.97);
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,.15);
+      box-shadow: 0 18px 45px rgba(0,0,0,.30);
+      padding: 14px;
+    }
+
+    @media (max-width: 900px){
+      .tab{ min-width: 96px; }
+      .chip{ font-size: 12px; padding: 9px 10px; }
+      .p{ font-size: 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="stage" id="stage">
+    <!-- REQUIRED FILE NAME: controlling-idea-bg.png -->
+    <img class="bg" src="controlling-idea-bg.png" alt="Controlling Idea Quest background" />
+
+    <!-- Modal for “Go to Canvas Quiz” if link is still placeholder -->
+    <div class="modalWrap" id="modalWrap" role="dialog" aria-modal="true">
+      <div class="modal">
+        <p class="h" id="modalTitle">Canvas Quiz</p>
+        <p class="p" id="modalBody">
+          Your quiz link hasn’t been added yet. For now, open your Canvas module and click the quiz there.
+        </p>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn secondary" id="modalClose" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace" role="application" aria-label="Controlling Idea Quest module">
+      <div class="hud">
+        <div class="pill">Writer’s Café • STAAR Sprint</div>
+        <div class="hudRight">
+          <span class="stat" id="scoreStat">Score: 0</span>
+          <button class="btn ghost" id="btnLang" type="button">EN ▸ ES</button>
+          <button class="btn teal" id="btnSpeak" type="button">🔊 Read</button>
+          <button class="btn secondary" id="btnResetAll" type="button">Reset All</button>
+        </div>
+      </div>
+
+      <div class="tabs" aria-label="Module tabs">
+        <div class="tab active" id="tabWatch" role="button" tabindex="0">WATCH</div>
+        <div class="tab locked" id="tabPractice" role="button" tabindex="-1" aria-disabled="true">PRACTICE</div>
+        <div class="tab locked" id="tabCheck" role="button" tabindex="-1" aria-disabled="true">CHECK</div>
+        <div class="tab locked" id="tabTutorial" role="button" tabindex="-1" aria-disabled="true">TUTORIAL</div>
+      </div>
+
+      <div class="panel" id="panel"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  /* =========================================================
+     CLEAN ONE-STOP CONFIG
+     ========================================================= */
+  const CANVAS_QUIZ_URL = "#";              // paste your Canvas quiz link later
+  const TEACHER_TUTORIAL_PASSCODE = "208";  // change whenever you want
+
+  const state = {
+    lang: "en",
+    score: 0,
+
+    // gating
+    watchReady: false,
+    practiceLocked: false,
+    screenshotConfirmed: false,
+    checkUnlocked: false,
+
+    // practice attempt tracking
+    dragAttempts: 0,
+    evidenceAttempts: 0,
+    lockAttempts: 0,
+
+    // practice correctness
+    droppedCorrect: false,
+    selectedEvidenceIds: new Set(),
+    typedOK: false,
+
+    // tutorial
+    tutorialUnlocked: false,
+  };
+
+  const STR = {
+    en: {
+      watchH: "Controlling Idea (fast + precise)",
+      watchP1: "Topic = what it’s about.",
+      watchP2: "Controlling idea = what the author is saying about that topic.",
+      watchP3: "You can’t move on until you prove you can tell the difference.",
+      watchBtn: "✅ I’m ready to practice",
+
+      practiceH: "Practice (gated)",
+      microTextLabel: "Micro Text",
+      microText:
+        "Many students practiced daily before the robotics competition. They studied past winning designs. They stayed after school to test their ideas. Their commitment helped them succeed.",
+      stepA: "A) Drag the BEST controlling idea into the clipboard box.",
+      stepB: "B) Select TWO details that support that idea.",
+      stepC: "C) Rewrite the controlling idea in your own words (5–15 words), then LOCK.",
+      bankLabel: "Idea Bank (drag one):",
+      correctIdea: "Dedication leads to success.",
+      distractor1: "Robotics is fun.",
+      distractor2: "Students practiced daily.",
+      dropHere: "Drop controlling idea here",
+      evidenceLabel: "Click 2 supporting details:",
+      d1: "practiced daily",
+      d2: "studied past winning designs",
+      d3: "stayed after school to test their ideas",
+      d4: "had a robotics competition",
+      typePh: "Rewrite the controlling idea here…",
+      lockBtn: "🔒 Lock my thinking",
+      statusStart: "Complete A + B + C to unlock LOCK.",
+      statusAlmost: "Almost. Make sure it’s the best IDEA (not a topic or single detail).",
+      statusReady: "Ready to LOCK. Your idea + evidence + explanation align.",
+      lockedMsg: "Locked! Take a screenshot and upload it to Canvas (proof of completion).",
+      ssChk: "I took a screenshot and uploaded it in Canvas.",
+      unlockCheckBtn: "➡ Unlock CHECK tab",
+
+      checkH: "CHECK (Canvas Quiz)",
+      checkP: "Click below to go to your Canvas quiz. (Set the quiz to NOT show correct answers.)",
+      quizBtn: "Ready to Take Quiz in Canvas",
+      quizMissingTitle: "Canvas Quiz Link Missing",
+      quizMissingBody: "No worries—paste your quiz link into the code later. For now, open the quiz from your Canvas module page.",
+      tutorialUnlockNote: "If you miss the quiz, Ms. Mays will give you a code to open the tutorial.",
+
+      tutH: "Tutorial (passcode locked)",
+      tutP: "Enter the passcode Ms. Mays gives you. Watch the model, then redo a quick practice.",
+      passLabel: "Passcode:",
+      unlockTutBtn: "Unlock Tutorial",
+      wrongCode: "Incorrect code.",
+      doccam: "Doc-cam model placeholder: Ms. Mays models the SAME example students already did.",
+      redoText:
+        "Jamal ran extra laps after practice. He watched game footage at home. His effort improved his performance.",
+      redoQ: "Choose the best controlling idea:",
+      redoA: "Effort leads to improvement.",
+      redoB: "Jamal likes sports.",
+      redoC: "Game footage is important.",
+      redoBtn: "✅ Confirm (then retry quiz)",
+      redoHintGood: "Correct. Now retry the Canvas quiz.",
+      redoHintBad: "That’s more like a topic/detail. Try again.",
+
+      resetConfirm: "Reset the entire module (score + tabs + work)?",
+      readTip: "Reading the page aloud."
+    },
+    es: {
+      watchH: "Idea Central (rápido + preciso)",
+      watchP1: "Tema = de qué trata.",
+      watchP2: "Idea central = qué dice el autor sobre ese tema.",
+      watchP3: "No avanzas hasta demostrar la diferencia.",
+      watchBtn: "✅ Listo para practicar",
+
+      practiceH: "Práctica (con candado)",
+      microTextLabel: "Texto corto",
+      microText:
+        "Muchos estudiantes practicaron diariamente antes de la competencia de robótica. Estudiaron diseños ganadores del pasado. Se quedaron después de clases para probar sus ideas. Su dedicación les ayudó a tener éxito.",
+      stepA: "A) Arrastra la MEJOR idea central al recuadro.",
+      stepB: "B) Selecciona DOS detalles que apoyen esa idea.",
+      stepC: "C) Reescribe la idea central (5–15 palabras) y BLOQUÉALA.",
+      bankLabel: "Banco de ideas (arrastra una):",
+      correctIdea: "La dedicación lleva al éxito.",
+      distractor1: "La robótica es divertida.",
+      distractor2: "Los estudiantes practicaron diariamente.",
+      dropHere: "Suelta la idea central aquí",
+      evidenceLabel: "Haz clic en 2 detalles que apoyan:",
+      d1: "practicaron diariamente",
+      d2: "estudiaron diseños ganadores",
+      d3: "se quedaron después de clases para probar ideas",
+      d4: "hubo una competencia de robótica",
+      typePh: "Reescribe la idea central aquí…",
+      lockBtn: "🔒 Bloquear mi pensamiento",
+      statusStart: "Completa A + B + C para desbloquear BLOQUEAR.",
+      statusAlmost: "Casi. Asegúrate que sea una IDEA (no tema o detalle).",
+      statusReady: "Listo para BLOQUEAR. Idea + evidencia + explicación alineadas.",
+      lockedMsg: "¡Bloqueado! Toma una captura y súbela a Canvas (evidencia).",
+      ssChk: "Tomé captura y la subí en Canvas.",
+      unlockCheckBtn: "➡ Desbloquear CHECK",
+
+      checkH: "CHECK (Quiz en Canvas)",
+      checkP: "Haz clic para ir a tu quiz en Canvas. (Configura para NO mostrar respuestas correctas.)",
+      quizBtn: "Listo para el Quiz en Canvas",
+      quizMissingTitle: "Falta el enlace del quiz",
+      quizMissingBody: "Luego pegamos el enlace. Por ahora abre el quiz desde tu módulo en Canvas.",
+      tutorialUnlockNote: "Si fallas, Ms. Mays te dará un código para abrir tutorial.",
+
+      tutH: "Tutorial (con código)",
+      tutP: "Escribe el código. Mira el modelo y haz un mini-reintento.",
+      passLabel: "Código:",
+      unlockTutBtn: "Desbloquear Tutorial",
+      wrongCode: "Código incorrecto.",
+      doccam: "Espacio para video: Ms. Mays modela el MISMO ejemplo.",
+      redoText:
+        "Jamal corrió vueltas extra después del entrenamiento. Vio videos del juego en casa. Su esfuerzo mejoró su rendimiento.",
+      redoQ: "Elige la mejor idea central:",
+      redoA: "El esfuerzo lleva a mejorar.",
+      redoB: "A Jamal le gustan los deportes.",
+      redoC: "Los videos del juego son importantes.",
+      redoBtn: "✅ Confirmar (luego reintenta el quiz)",
+      redoHintGood: "Correcto. Ahora reintenta el quiz.",
+      redoHintBad: "Eso es más como tema/detalle. Intenta otra vez.",
+
+      resetConfirm: "¿Reiniciar todo (puntos + pestañas + trabajo)?",
+      readTip: "Leyendo en voz alta."
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const panel = $("panel");
+  const scoreStat = $("scoreStat");
+
+  const tabWatch = $("tabWatch");
+  const tabPractice = $("tabPractice");
+  const tabCheck = $("tabCheck");
+  const tabTutorial = $("tabTutorial");
+
+  const btnLang = $("btnLang");
+  const btnSpeak = $("btnSpeak");
+  const btnResetAll = $("btnResetAll");
+
+  const modalWrap = $("modalWrap");
+  const modalTitle = $("modalTitle");
+  const modalBody = $("modalBody");
+  const modalClose = $("modalClose");
+
+  const t = (k) => STR[state.lang][k];
+
+  function setScore(n){
+    state.score = n;
+    scoreStat.textContent = `${state.lang === "es" ? "Puntos" : "Score"}: ${state.score}`;
+  }
+  function addScore(delta){
+    setScore(state.score + delta);
+  }
+
+  function setActiveTab(activeEl){
+    [tabWatch, tabPractice, tabCheck, tabTutorial].forEach(el => el.classList.remove("active"));
+    activeEl.classList.add("active");
+  }
+  function lockTab(tabEl, locked){
+    tabEl.classList.toggle("locked", locked);
+    tabEl.setAttribute("aria-disabled", locked ? "true" : "false");
+    tabEl.tabIndex = locked ? -1 : 0;
+  }
+
+  function openModal(title, body){
+    modalTitle.textContent = title;
+    modalBody.textContent = body;
+    modalWrap.style.display = "flex";
+  }
+  function closeModal(){
+    modalWrap.style.display = "none";
+  }
+  modalClose.addEventListener("click", closeModal);
+  modalWrap.addEventListener("click", (e) => { if (e.target === modalWrap) closeModal(); });
+
+  function speak(text){
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = (state.lang === "es") ? "es-US" : "en-US";
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function wordCount(str){
+    return str.trim().split(/\s+/).filter(Boolean).length;
+  }
+
+  /* =========================================================
+     RENDER: WATCH
+     ========================================================= */
+  function renderWatch(){
+    setActiveTab(tabWatch);
+
+    panel.innerHTML = `
+      <p class="h">${t("watchH")}</p>
+      <div class="box">
+        <p class="p" style="margin:0;"><b>${t("watchP1")}</b></p>
+        <p class="p" style="margin:6px 0 0 0;"><b>${t("watchP2")}</b></p>
+        <p class="p muted" style="margin:6px 0 0 0;">${t("watchP3")}</p>
+      </div>
+
+      <div class="row">
+        <button class="btn teal" id="watchReadyBtn" type="button">${t("watchBtn")}</button>
+        <div class="status" style="flex:1 1 240px;">
+          ${state.watchReady
+            ? (state.lang==="es" ? "Listo. PRACTICE desbloqueado." : "Ready. PRACTICE unlocked.")
+            : (state.lang==="es" ? "Marca listo para continuar." : "Mark ready to continue.")}
+        </div>
+      </div>
+    `;
+
+    $("watchReadyBtn").onclick = () => {
+      state.watchReady = true;
+      lockTab(tabPractice, false);
+      addScore(1); // small credit for starting
+      renderPractice();
+    };
+  }
+
+  /* =========================================================
+     RENDER: PRACTICE (drag + evidence + type + lock)
+     - Full feedback
+     - Score changes
+     - Reset inside practice
+     ========================================================= */
+  function renderPractice(){
+    setActiveTab(tabPractice);
+
+    // Reset practice-local state when entering practice fresh
+    state.droppedCorrect = false;
+    state.selectedEvidenceIds = new Set();
+    state.typedOK = false;
+    state.practiceLocked = false;
+    state.screenshotConfirmed = false;
+
+    panel.innerHTML = `
+      <p class="h">${t("practiceH")}</p>
+
+      <div class="box">
+        <div class="row" style="justify-content:space-between;">
+          <span class="small" style="font-weight:950;">${t("microTextLabel")}</span>
+          <button class="btn secondary" id="practiceResetBtn" type="button">${state.lang==="es" ? "Reiniciar práctica" : "Reset practice"}</button>
+        </div>
+        <p class="p" style="margin-top:8px;">${t("microText")}</p>
+      </div>
+
+      <div class="box">
+        <p class="p"><b>${t("stepA")}</b></p>
+        <p class="p muted" style="margin-top:-4px;">${t("bankLabel")}</p>
+
+        <div class="bank" id="ideaBank">
+          <div class="chip" draggable="true" data-kind="idea" data-correct="1">✅ ${t("correctIdea")}</div>
+          <div class="chip" draggable="true" data-kind="idea" data-correct="0">❌ ${t("distractor1")}</div>
+          <div class="chip" draggable="true" data-kind="idea" data-correct="0">❌ ${t("distractor2")}</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="dropzone" id="ideaDrop">
+          <div>${t("dropHere")}</div>
+          <div class="muted" style="font-weight:800; font-size:12px;">
+            ${state.lang==="es" ? "Consejo: Una idea central no es una palabra. Es un mensaje." : "Tip: A controlling idea is a message, not a single word."}
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <p class="p"><b>${t("stepB")}</b></p>
+        <p class="p muted" style="margin-top:-4px;">${t("evidenceLabel")}</p>
+
+        <div class="bank" id="evidenceBank">
+          <div class="chip select" data-kind="evidence" data-id="d1" data-correct="1">${t("d1")}</div>
+          <div class="chip select" data-kind="evidence" data-id="d2" data-correct="1">${t("d2")}</div>
+          <div class="chip select" data-kind="evidence" data-id="d3" data-correct="1">${t("d3")}</div>
+          <div class="chip select" data-kind="evidence" data-id="d4" data-correct="0">${t("d4")}</div>
+        </div>
+
+        <div class="status" id="evidenceStatus" style="margin-top:10px;">
+          ${state.lang==="es" ? "Selecciona 2 detalles." : "Select 2 details."}
+        </div>
+      </div>
+
+      <div class="box">
+        <p class="p"><b>${t("stepC")}</b></p>
+
+        <textarea id="studentText" placeholder="${t("typePh")}"></textarea>
+
+        <div class="row" style="margin-top:8px;">
+          <div class="status" id="lockStatus" style="flex:1 1 240px;">${t("statusStart")}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <span class="stat" id="wcStat">0/15</span>
+            <button class="btn pink" id="lockBtn" type="button" disabled>${t("lockBtn")}</button>
+          </div>
+        </div>
+
+        <div id="afterLock" style="display:none; margin-top:10px;">
+          <div class="divider"></div>
+          <label class="p" style="display:flex; gap:10px; align-items:flex-start; margin:0;">
+            <input type="checkbox" id="ssChk" />
+            <span>${t("ssChk")}</span>
+          </label>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn teal" id="unlockCheckBtn" type="button" disabled>${t("unlockCheckBtn")}</button>
+            <div class="status" style="flex:1 1 260px;">
+              ${state.lang==="es"
+                ? "Cuando subas la captura, desbloqueas CHECK."
+                : "When you upload the screenshot, you unlock CHECK."}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // ---- PRACTICE WIRING ----
+    const ideaBank = $("ideaBank");
+    const ideaDrop = $("ideaDrop");
+    const evidenceBank = $("evidenceBank");
+    const evidenceStatus = $("evidenceStatus");
+
+    const studentText = $("studentText");
+    const wcStat = $("wcStat");
+    const lockBtn = $("lockBtn");
+    const lockStatus = $("lockStatus");
+
+    const practiceResetBtn = $("practiceResetBtn");
+
+    let draggedChip = null;
+
+    // Drag start
+    ideaBank.addEventListener("dragstart", (e) => {
+      const el = e.target.closest(".chip");
+      if (!el) return;
+      draggedChip = el;
+      e.dataTransfer.setData("kind", el.dataset.kind);
+      e.dataTransfer.setData("correct", el.dataset.correct);
+      e.dataTransfer.setData("text", el.textContent);
+    });
+
+    // Allow drop
+    ideaDrop.addEventListener("dragover", (e) => e.preventDefault());
+
+    // Drop
+    ideaDrop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      state.dragAttempts++;
+
+      const kind = e.dataTransfer.getData("kind");
+      if (kind !== "idea") return;
+
+      const correct = e.dataTransfer.getData("correct") === "1";
+      state.droppedCorrect = correct;
+
+      // Place the chip inside dropzone (keep it visible + centered)
+      ideaDrop.innerHTML = "";
+      if (draggedChip) {
+        // Make sure it’s still draggable (they can swap)
+        draggedChip.setAttribute("draggable", "true");
+        ideaDrop.appendChild(draggedChip);
+      }
+
+      // Feedback
+      ideaDrop.classList.remove("good","bad");
+      ideaDrop.classList.add(correct ? "good" : "bad");
+
+      const msg = document.createElement("div");
+      msg.style.fontSize = "12px";
+      msg.style.fontWeight = "900";
+      msg.style.marginTop = "6px";
+      msg.textContent = correct
+        ? (state.lang==="es" ? "✅ Correcto: es un mensaje sobre el tema." : "✅ Correct: it’s a message about the topic.")
+        : (state.lang==="es" ? "❌ Eso es tema/detalle. Necesitas lo que el autor ESTÁ diciendo." : "❌ That’s topic/detail. You need what the author is SAYING.");
+      ideaDrop.appendChild(msg);
+
+      // Scoring: reward correct first time, lightly penalize repeats
+      if (correct && state.dragAttempts === 1) addScore(2);
+      if (!correct) addScore(-1);
+
+      refreshLockEligibility();
+      draggedChip = null;
+    });
+
+    // Evidence selection (max 2)
+    evidenceBank.querySelectorAll(".chip.select").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (state.practiceLocked) return;
+
+        const id = chip.dataset.id;
+        if (state.selectedEvidenceIds.has(id)){
+          state.selectedEvidenceIds.delete(id);
+          chip.classList.remove("selected");
+        } else {
+          if (state.selectedEvidenceIds.size >= 2) return; // max 2
+          state.selectedEvidenceIds.add(id);
+          chip.classList.add("selected");
+        }
+
+        state.evidenceAttempts++;
+
+        // Feedback
+        const picked = Array.from(state.selectedEvidenceIds);
+        const correctPicked = picked.filter(pid => evidenceBank.querySelector(`[data-id="${pid}"]`)?.dataset.correct === "1").length;
+
+        if (picked.length < 2){
+          evidenceStatus.className = "status";
+          evidenceStatus.textContent = state.lang==="es" ? "Selecciona 2 detalles." : "Select 2 details.";
+        } else {
+          const ok = (picked.length === 2 && correctPicked === 2);
+          evidenceStatus.className = "status " + (ok ? "good" : "bad");
+          evidenceStatus.textContent = ok
+            ? (state.lang==="es" ? "✅ Bien. Esos dos detalles apoyan la idea." : "✅ Good. Those two details support the idea.")
+            : (state.lang==="es" ? "❌ Uno de esos detalles no apoya. Cambia uno." : "❌ One of those doesn’t support. Swap one.");
+          // score: reward when they reach correct pair
+          if (ok) addScore(1);
+          if (!ok) addScore(-1);
+        }
+
+        refreshLockEligibility();
+      });
+    });
+
+    // Typing
+    studentText.addEventListener("input", () => {
+      if (state.practiceLocked) return;
+      const n = wordCount(studentText.value);
+      wcStat.textContent = `${Math.min(n,999)}/15`;
+      wcStat.style.background = "rgba(14,165,164,.10)";
+      wcStat.style.border = "1px solid rgba(14,165,164,.25)";
+      wcStat.style.color = "#0f766e";
+      if (n > 15){
+        wcStat.style.background = "rgba(220,38,38,.10)";
+        wcStat.style.border = "1px solid rgba(220,38,38,.25)";
+        wcStat.style.color = "#7f1d1d";
+      }
+      state.typedOK = (n >= 5 && n <= 15);
+      refreshLockEligibility();
+    });
+
+    function refreshLockEligibility(){
+      if (state.practiceLocked) return;
+
+      const picked = Array.from(state.selectedEvidenceIds);
+      const correctPicked = picked.filter(pid => evidenceBank.querySelector(`[data-id="${pid}"]`)?.dataset.correct === "1").length;
+      const evidenceOK = (picked.length === 2 && correctPicked === 2);
+
+      const eligible = state.droppedCorrect && evidenceOK && state.typedOK;
+
+      lockBtn.disabled = !eligible;
+
+      if (!eligible){
+        lockStatus.className = "status";
+        lockStatus.textContent = t("statusAlmost");
+      } else {
+        lockStatus.className = "status good";
+        lockStatus.textContent = t("statusReady");
+      }
+    }
+
+    // Lock
+    lockBtn.addEventListener("click", () => {
+      if (state.practiceLocked) return;
+      state.lockAttempts++;
+
+      state.practiceLocked = true;
+      lockStatus.className = "status good";
+      lockStatus.textContent = t("lockedMsg");
+
+      // lock inputs
+      studentText.disabled = true;
+      lockBtn.disabled = true;
+
+      // lock evidence clicks visually
+      evidenceBank.querySelectorAll(".chip.select").forEach(c => c.style.pointerEvents = "none");
+
+      // show screenshot gate
+      $("afterLock").style.display = "block";
+
+      addScore(3); // reward finishing
+
+      const ssChk = $("ssChk");
+      const unlockCheckBtn = $("unlockCheckBtn");
+
+      ssChk.addEventListener("change", () => {
+        state.screenshotConfirmed = ssChk.checked;
+        unlockCheckBtn.disabled = !state.screenshotConfirmed;
+      });
+
+      unlockCheckBtn.addEventListener("click", () => {
+        // unlock check + tutorial tab access
+        state.checkUnlocked = true;
+        lockTab(tabCheck, false);
+        lockTab(tabTutorial, false);
+        addScore(1);
+        renderCheck();
+      });
+    });
+
+    // Practice reset (only practice, not whole module score)
+    practiceResetBtn.addEventListener("click", () => {
+      // Move dropped chip back to bank if it exists in dropzone
+      const chipInDrop = ideaDrop.querySelector(".chip");
+      if (chipInDrop) ideaBank.appendChild(chipInDrop);
+
+      // reset dropzone
+      ideaDrop.classList.remove("good","bad");
+      ideaDrop.innerHTML = `<div>${t("dropHere")}</div>
+        <div class="muted" style="font-weight:800; font-size:12px;">
+          ${state.lang==="es" ? "Consejo: Una idea central no es una palabra. Es un mensaje." : "Tip: A controlling idea is a message, not a single word."}
+        </div>`;
+
+      // reset evidence
+      state.selectedEvidenceIds = new Set();
+      evidenceBank.querySelectorAll(".chip.select").forEach(c => c.classList.remove("selected"));
+      evidenceStatus.className = "status";
+      evidenceStatus.textContent = state.lang==="es" ? "Selecciona 2 detalles." : "Select 2 details.";
+
+      // reset text
+      studentText.disabled = false;
+      studentText.value = "";
+      wcStat.textContent = "0/15";
+      wcStat.style.background = "rgba(14,165,164,.10)";
+      wcStat.style.border = "1px solid rgba(14,165,164,.25)";
+      wcStat.style.color = "#0f766e";
+
+      // reset lock
+      state.droppedCorrect = false;
+      state.typedOK = false;
+      state.practiceLocked = false;
+      state.screenshotConfirmed = false;
+      lockBtn.disabled = true;
+
+      lockStatus.className = "status";
+      lockStatus.textContent = t("statusStart");
+
+      // hide after lock area
+      $("afterLock").style.display = "none";
+
+      // allow evidence clicks again
+      evidenceBank.querySelectorAll(".chip.select").forEach(c => c.style.pointerEvents = "");
+
+      // small penalty for resetting mid-attempt (optional)
+      addScore(-1);
+    });
+
+    // Initialize lock status
+    lockStatus.textContent = t("statusStart");
+  }
+
+  /* =========================================================
+     RENDER: CHECK (Canvas quiz)
+     ========================================================= */
+  function renderCheck(){
+    setActiveTab(tabCheck);
+
+    panel.innerHTML = `
+      <p class="h">${t("checkH")}</p>
+      <div class="box">
+        <p class="p">${t("checkP")}</p>
+        <div class="row">
+          <button class="btn teal" id="quizBtn" type="button">${t("quizBtn")}</button>
+          <div class="status" style="flex:1 1 260px;">${t("tutorialUnlockNote")}</div>
+        </div>
+      </div>
+
+      <div class="box">
+        <p class="p muted" style="margin:0;">
+          ${state.lang==="es"
+            ? "Sugerencia: Configura el quiz para NO mostrar respuestas correctas. Así evitamos el 'guess-and-check'."
+            : "Tip: Set the quiz to NOT show correct answers to prevent guess-and-check."}
+        </p>
+      </div>
+    `;
+
+    $("quizBtn").addEventListener("click", () => {
+      if (CANVAS_QUIZ_URL && CANVAS_QUIZ_URL !== "#"){
+        window.open(CANVAS_QUIZ_URL, "_blank", "noopener");
+      } else {
+        openModal(t("quizMissingTitle"), t("quizMissingBody"));
+      }
+    });
+  }
+
+  /* =========================================================
+     RENDER: TUTORIAL (passcode + redo)
+     ========================================================= */
+  function renderTutorial(){
+    setActiveTab(tabTutorial);
+
+    panel.innerHTML = `
+      <p class="h">${t("tutH")}</p>
+      <div class="box">
+        <p class="p">${t("tutP")}</p>
+
+        <div class="row">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label class="small"><b>${t("passLabel")}</b></label>
+            <input id="codeInput" inputmode="numeric" placeholder="${state.lang==='es'?'Escribe el código':'Enter code'}"
+              style="padding:10px; border-radius:12px; border:1px solid rgba(0,0,0,.18); font-weight:950; min-width:150px;" />
+            <button class="btn teal" id="unlockTutBtn" type="button">${t("unlockTutBtn")}</button>
+          </div>
+          <div class="status" id="tutStatus" style="flex:1 1 260px;">
+            ${state.lang==="es" ? "Bloqueado hasta que ingreses el código." : "Locked until you enter the code."}
+          </div>
+        </div>
+      </div>
+
+      <div id="tutArea" style="display:none;">
+        <div class="box">
+          <p class="p"><b>${t("doccam")}</b></p>
+          <p class="p muted" style="margin:0;">
+            ${state.lang==="es"
+              ? "Aquí pegas tu video (o lo insertas en Canvas). Este tab es solo para estudiantes que lo necesitan."
+              : "Paste/embed your doc-cam model here (or in Canvas). This tab is only for students who need it."}
+          </p>
+        </div>
+
+        <div class="box">
+          <p class="p"><b>${state.lang==="es" ? "Mini texto:" : "Mini text:"}</b></p>
+          <p class="p">${t("redoText")}</p>
+
+          <div class="divider"></div>
+
+          <p class="p"><b>${t("redoQ")}</b></p>
+          <div class="bank" id="redoBank">
+            <div class="chip select" data-correct="1">${t("redoA")}</div>
+            <div class="chip select" data-correct="0">${t("redoB")}</div>
+            <div class="chip select" data-correct="0">${t("redoC")}</div>
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <button class="btn pink" id="redoBtn" type="button" disabled>${t("redoBtn")}</button>
+            <div class="status" id="redoStatus" style="flex:1 1 260px;">
+              ${state.lang==="es" ? "Elige la mejor idea." : "Choose the best idea."}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    $("unlockTutBtn").addEventListener("click", () => {
+      const code = $("codeInput").value.trim();
+      if (code === TEACHER_TUTORIAL_PASSCODE){
+        state.tutorialUnlocked = true;
+        $("tutArea").style.display = "block";
+        $("tutStatus").className = "status good";
+        $("tutStatus").textContent = state.lang==="es" ? "Desbloqueado." : "Unlocked.";
+        addScore(1);
+        wireRedo();
+      } else {
+        $("tutStatus").className = "status bad";
+        $("tutStatus").textContent = t("wrongCode");
+      }
+    });
+
+    function wireRedo(){
+      const redoBank = $("redoBank");
+      const redoBtn = $("redoBtn");
+      const redoStatus = $("redoStatus");
+      let pickedCorrect = false;
+
+      redoBank.querySelectorAll(".chip.select").forEach(chip => {
+        chip.addEventListener("click", () => {
+          redoBank.querySelectorAll(".chip.select").forEach(c => c.classList.remove("selected"));
+          chip.classList.add("selected");
+          pickedCorrect = (chip.dataset.correct === "1");
+
+          redoBtn.disabled = !pickedCorrect;
+          redoStatus.className = "status " + (pickedCorrect ? "good" : "bad");
+          redoStatus.textContent = pickedCorrect ? t("redoHintGood") : t("redoHintBad");
+
+          // scoring
+          if (pickedCorrect) addScore(2);
+          else addScore(-1);
+        });
+      });
+
+      redoBtn.addEventListener("click", () => {
+        // go to quiz link if present, else modal reminder
+        if (CANVAS_QUIZ_URL && CANVAS_QUIZ_URL !== "#"){
+          window.open(CANVAS_QUIZ_URL, "_blank", "noopener");
+        } else {
+          openModal(
+            state.lang==="es" ? "Reintento del Quiz" : "Quiz Retry",
+            state.lang==="es" ? "Regresa a Canvas y reintenta el quiz." : "Go back to Canvas and retry the quiz."
+          );
+        }
+      });
+    }
+  }
+
+  /* =========================================================
+     TAB EVENTS
+     ========================================================= */
+  tabWatch.addEventListener("click", () => renderWatch());
+
+  tabPractice.addEventListener("click", () => {
+    if (tabPractice.classList.contains("locked")) return;
+    renderPractice();
+  });
+
+  tabCheck.addEventListener("click", () => {
+    if (tabCheck.classList.contains("locked")) return;
+    renderCheck();
+  });
+
+  tabTutorial.addEventListener("click", () => {
+    if (tabTutorial.classList.contains("locked")) return;
+    renderTutorial();
+  });
+
+  /* =========================================================
+     TOP BUTTONS
+     ========================================================= */
+  btnLang.addEventListener("click", () => {
+    state.lang = (state.lang === "en") ? "es" : "en";
+    // keep score label updated
+    setScore(state.score);
+
+    // rerender active tab
+    if (tabWatch.classList.contains("active")) renderWatch();
+    else if (tabPractice.classList.contains("active")) renderPractice();
+    else if (tabCheck.classList.contains("active")) renderCheck();
+    else if (tabTutorial.classList.contains("active")) renderTutorial();
+  });
+
+  btnSpeak.addEventListener("click", () => {
+    speak(panel.innerText.replace(/\s+/g," ").trim());
+  });
+
+  btnResetAll.addEventListener("click", () => {
+    if (!confirm(t("resetConfirm"))) return;
+
+    // reset everything
+    state.lang = state.lang; // keep language
+    state.score = 0;
+
+    state.watchReady = false;
+    state.practiceLocked = false;
+    state.screenshotConfirmed = false;
+    state.checkUnlocked = false;
+
+    state.dragAttempts = 0;
+    state.evidenceAttempts = 0;
+    state.lockAttempts = 0;
+
+    state.droppedCorrect = false;
+    state.selectedEvidenceIds = new Set();
+    state.typedOK = false;
+
+    state.tutorialUnlocked = false;
+
+    setScore(0);
+
+    lockTab(tabPractice, true);
+    lockTab(tabCheck, true);
+    lockTab(tabTutorial, true);
+
+    renderWatch();
+  });
+
+  /* =========================================================
+     INITIALIZE
+     ========================================================= */
+  setScore(0);
+  lockTab(tabPractice, true);
+  lockTab(tabCheck, true);
+  lockTab(tabTutorial, true);
+  renderWatch();
+
+})();
+</script>
+</body>
+</html>
